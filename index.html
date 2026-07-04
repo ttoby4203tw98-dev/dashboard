@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>產品落地評估儀表板 — 含非追不可溯源檢查</title>
+<style>
+  :root{
+    --navy:#0B3D5C; --navy-d:#072A40; --teal:#0E7C86; --teal-l:#4A9DA6;
+    --coral:#FF6B4A; --coral-d:#C6431F; --tint:#EAF4F6; --tint2:#DDEEF0;
+    --text-d:#1B2A33; --text-m:#5B6B73; --white:#FFFFFF; --gold:#E8A93B;
+    --green:#2E8B57; --green-l:#E8F5EE;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:"Microsoft JhengHei","Noto Sans TC","PingFang TC",Calibri,Arial,sans-serif;background:#F7FAFB;color:var(--text-d);padding:24px 16px 70px;}
+  .wrap{max-width:1280px;margin:0 auto;}
+
+  .header{background:linear-gradient(135deg,var(--navy-d) 0%,var(--navy) 100%);border-radius:16px;padding:30px 34px;color:var(--white);margin-bottom:22px;}
+  .header .eyebrow{display:inline-block;background:rgba(255,255,255,0.12);color:var(--tint);font-size:11px;font-weight:700;letter-spacing:1.5px;padding:5px 12px;border-radius:20px;margin-bottom:12px;}
+  .header h1{margin:0 0 8px;font-size:24px;font-weight:700;}
+  .header p{margin:0;color:var(--tint);font-size:13.5px;line-height:1.6;max-width:800px;}
+
+  .tabbar{display:flex;gap:10px;margin-bottom:18px;}
+  .tab{flex:1;padding:16px 20px;border-radius:12px;border:1.5px solid #E1E8EB;background:var(--white);cursor:pointer;text-align:center;transition:all .15s;}
+  .tab.active{border-color:var(--navy);background:var(--navy);}
+  .tab .tt{font-size:15px;font-weight:700;color:var(--text-d);}
+  .tab.active .tt{color:var(--white);}
+  .tab .ts{font-size:11.5px;color:var(--text-m);margin-top:3px;}
+  .tab.active .ts{color:var(--tint);}
+
+  .panel{background:var(--white);border-radius:14px;padding:22px 26px;margin-bottom:18px;box-shadow:0 2px 10px rgba(11,61,92,0.06);border:1px solid #EDF2F4;}
+  .panel-title{font-size:13px;font-weight:700;color:var(--teal);margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+  .panel-title .num{width:22px;height:22px;border-radius:50%;background:var(--teal);color:var(--white);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;}
+
+  .toggle-row{display:flex;gap:10px;flex-wrap:wrap;}
+  .toggle-btn{flex:1 1 260px;text-align:left;padding:13px 16px;border-radius:10px;border:1.5px solid #E1E8EB;background:var(--white);cursor:pointer;transition:all .15s;}
+  .toggle-btn:hover{border-color:var(--teal-l);}
+  .toggle-btn.active{border-color:var(--teal);background:var(--tint);box-shadow:0 0 0 1px var(--teal) inset;}
+  .toggle-btn.warn.active{border-color:var(--coral);background:#FFF1EC;box-shadow:0 0 0 1px var(--coral) inset;}
+  .toggle-btn .t{font-size:13.5px;font-weight:700;display:block;}
+  .toggle-btn .s{font-size:11px;color:var(--text-m);display:block;margin-top:2px;}
+  .toggle-btn.warn.active .t{color:var(--coral-d);}
+
+  .mini-toggle{display:flex;gap:8px;margin-top:12px;}
+  .mini-btn{padding:7px 14px;border-radius:8px;border:1px solid #E1E8EB;background:#FAFCFC;font-size:12px;cursor:pointer;}
+  .mini-btn.active{background:var(--navy);color:var(--white);border-color:var(--navy);}
+
+  /* comparison grid */
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+  .origin-card{border:1.5px solid #E7EDEF;border-radius:12px;padding:16px;background:var(--white);display:flex;flex-direction:column;gap:8px;}
+  .origin-card.selected{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal) inset;background:var(--tint);}
+  .origin-card .oc-title{font-size:13.5px;font-weight:700;color:var(--navy);}
+  .origin-card .oc-badge{display:inline-block;font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;width:fit-content;}
+  .badge-low{background:var(--green-l);color:var(--green);}
+  .badge-mid{background:#FFF3DC;color:#A66A00;}
+  .badge-high{background:#FFE4DC;color:var(--coral-d);}
+  .oc-metric{font-size:12px;color:var(--text-m);}
+  .oc-metric b{color:var(--text-d);font-size:13px;}
+  .oc-btn{margin-top:6px;padding:8px 10px;border-radius:8px;border:none;background:var(--navy);color:var(--white);font-size:12px;font-weight:700;cursor:pointer;}
+  .oc-btn:hover{background:var(--navy-d);}
+
+  /* Roadmap detail */
+  .roadmap-title{font-size:17px;font-weight:700;color:var(--navy);margin:4px 0 4px;}
+  .roadmap-sub{font-size:12.5px;color:var(--text-m);margin-bottom:16px;}
+  .step{display:flex;gap:14px;margin-bottom:2px;}
+  .step .num-col{display:flex;flex-direction:column;align-items:center;width:34px;flex-shrink:0;}
+  .step .dot{width:34px;height:34px;border-radius:50%;background:var(--teal);color:var(--white);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;}
+  .step .line{width:2px;flex:1;background:#DCE6E9;min-height:16px;}
+  .step:last-child .line{display:none;}
+  .step.origin .dot{background:var(--gold);}
+  .step.decision .dot{background:var(--navy);}
+  .step.warning .dot{background:var(--coral);}
+  .step.end .dot{background:var(--coral);}
+  .step-card{flex:1;background:var(--white);border:1px solid #E7EDEF;border-radius:10px;padding:11px 15px;margin-bottom:14px;}
+  .step.origin .step-card{background:#FFF9EE;border-color:#F3DFAF;}
+  .step.decision .step-card{background:var(--tint);border-color:var(--tint2);}
+  .step.warning .step-card{background:#FFF1EC;border-color:#FFCBB8;}
+  .step.end .step-card{background:var(--coral);border-color:var(--coral);}
+  .step.end .step-card .st-title,.step.end .step-card .st-sub{color:var(--white);}
+  .st-tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.5px;color:var(--gold);margin-bottom:3px;}
+  .step.decision .st-tag{color:var(--navy);}
+  .step.warning .st-tag{color:var(--coral-d);}
+  .st-title{font-size:14px;font-weight:700;color:var(--text-d);}
+  .st-sub{font-size:11.5px;color:var(--text-m);margin-top:3px;line-height:1.6;}
+
+  /* Traceability module */
+  .trace-panel{background:var(--navy-d);border-radius:14px;padding:24px 28px;color:var(--white);}
+  .trace-panel h3{margin:0 0 10px;font-size:16px;display:flex;align-items:center;gap:8px;}
+  .trace-panel h3 .ic{width:26px;height:26px;border-radius:50%;background:var(--coral);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;}
+  .trace-panel p{font-size:13px;line-height:1.8;color:var(--tint);margin:0 0 14px;}
+  .check-list{display:flex;flex-direction:column;gap:8px;margin-bottom:14px;}
+  .check-item{display:flex;align-items:flex-start;gap:10px;background:rgba(255,255,255,0.06);border-radius:8px;padding:10px 12px;cursor:pointer;}
+  .check-item input{margin-top:3px;flex-shrink:0;}
+  .check-item span{font-size:12.5px;line-height:1.6;color:var(--tint);}
+  .trace-result{border-radius:10px;padding:14px 16px;font-size:13px;line-height:1.7;font-weight:700;margin-top:6px;}
+  .trace-result.low{background:rgba(46,139,87,0.18);color:#B7E8CD;}
+  .trace-result.high{background:rgba(255,107,74,0.18);color:#FFC9B8;}
+  .trace-facts{margin-top:16px;border-top:1px solid rgba(255,255,255,0.15);padding-top:16px;}
+  .trace-facts .fact{display:flex;gap:10px;margin-bottom:10px;font-size:12.5px;color:var(--tint);line-height:1.7;}
+  .trace-facts .fact b{color:var(--white);}
+  .cosmetic-note{background:rgba(255,255,255,0.08);border-radius:10px;padding:16px 18px;font-size:13px;line-height:1.8;color:var(--tint);}
+
+  .footer-note{margin-top:22px;background:var(--navy-d);color:var(--white);border-radius:14px;padding:20px 26px;font-size:12.5px;line-height:1.8;}
+  .footer-note b{color:var(--coral);}
+
+  /* Risk panel (不認證的風險) */
+  .risk-panel{background:#FFF7F5;border:1.5px solid #FFD2C2;border-radius:14px;padding:24px 28px;}
+  .risk-panel h3{margin:0 0 6px;font-size:16px;display:flex;align-items:center;gap:8px;color:var(--coral-d);}
+  .risk-panel h3 .ic{width:26px;height:26px;border-radius:50%;background:var(--coral);color:var(--white);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0;}
+  .risk-panel .risk-sub{font-size:12.5px;color:var(--text-m);margin:0 0 16px;line-height:1.7;}
+  .risk-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
+  .risk-card{background:var(--white);border:1px solid #FFDFD3;border-radius:10px;padding:14px 16px;}
+  .risk-card .rc-level{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.5px;padding:3px 9px;border-radius:20px;margin-bottom:8px;}
+  .rc-level.legal{background:#FFE4DC;color:var(--coral-d);}
+  .rc-level.money{background:#FFF3DC;color:#A66A00;}
+  .rc-level.platform{background:#E9EEFB;color:#33488C;}
+  .rc-level.brand{background:#F0E9FB;color:#6A3FA0;}
+  .risk-card .rc-title{font-size:13.5px;font-weight:700;color:var(--text-d);margin-bottom:4px;}
+  .risk-card .rc-sub{font-size:12px;color:var(--text-m);line-height:1.7;}
+  @media (max-width:760px){ .risk-grid{grid-template-columns:1fr;} }
+
+  @media (max-width:980px){
+    .grid4{grid-template-columns:repeat(2,1fr);}
+    .tabbar{flex-direction:column;}
+  }
+  @media (max-width:560px){
+    .grid4{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div class="eyebrow">產品落地評估儀表板</div>
+    <h1>頭皮護理 × 口服保健食品：全貨源比較 ＋ 非追不可溯源檢查</h1>
+    <p>同時比較 4 種貨源模式的時程與費用，並檢查你的產品是否可能落入「非追不可」食品追溯追蹤系統的強制申報範圍。所有數字為市場常見區間概估，正式決策前請洽代工廠／法規顧問／衛生局確認。</p>
+  </div>
+
+  <!-- Product tabs -->
+  <div class="tabbar">
+    <div class="tab active" data-product="scalp">
+      <div class="tt">頭皮護理（外用）</div>
+      <div class="ts">化妝品路徑</div>
+    </div>
+    <div class="tab" data-product="supplement">
+      <div class="tt">口服保健食品</div>
+      <div class="ts">食品路徑</div>
+    </div>
+  </div>
+
+  <!-- Claim toggle -->
+  <div class="panel">
+    <div class="panel-title"><span class="num">A</span><span id="claim-title">選擇訴求強度</span></div>
+    <div class="toggle-row" id="claim-row"></div>
+    <div class="mini-toggle" id="track-row" style="display:none;"></div>
+  </div>
+
+  <!-- Comparison grid -->
+  <div class="panel">
+    <div class="panel-title"><span class="num">B</span>四種貨源模式比較</div>
+    <div class="grid4" id="origin-grid"></div>
+  </div>
+
+  <!-- Detail roadmap -->
+  <div class="panel" id="detail-panel" style="display:none;">
+    <div class="roadmap-title" id="roadmap-title">完整路徑</div>
+    <div class="roadmap-sub" id="roadmap-sub"></div>
+    <div id="roadmap"></div>
+  </div>
+
+  <!-- Traceability module -->
+  <div class="panel" style="padding:0;border:none;box-shadow:none;background:none;">
+    <div class="trace-panel" id="trace-panel"></div>
+  </div>
+
+  <!-- Non-compliance risk module -->
+  <div class="panel" style="padding:0;border:none;box-shadow:none;background:none;">
+    <div class="risk-panel" id="risk-panel"></div>
+  </div>
+
+  <div class="footer-note">
+    <b>⚠ 直播口播提醒：</b>不論走哪條路，主播現場的誇大用詞都算違規宣稱，且直播畫面會被完整保存。<br><br>
+    本工具為現行公開法規之通則整理與市場費用概估，不構成法律或財務意見。實際分類、標示用詞、費用與是否落入非追不可公告範圍，請洽代工廠法規窗口、食品/化妝品法規顧問或衛生局做書面確認。
+  </div>
+
+</div>
+
+<script>
+const state = { product:"scalp", claim:null, track:"spec", selectedOrigin:null };
+
+const originLabel = {
+  domestic:"國產原料＋國內代工",
+  import_process:"進口原料＋在台加工",
+  import_finished:"國外成品進口貼牌",
+  own_factory:"自有海外工廠生產進口"
+};
+const originShort = {
+  domestic:"國產代工",
+  import_process:"進口加工",
+  import_finished:"成品貼牌",
+  own_factory:"海外自廠"
+};
+const origins = ["domestic","import_process","import_finished","own_factory"];
+
+function originSteps(origin, product){
+  const isSupp = product === "supplement";
+  const table = {
+    domestic: [
+      { tag:"起點", title:"確認代工廠並開發配方", sub:"在台灣尋找 ODM/OEM 廠，進行配方開發、打樣" }
+    ],
+    import_process: [
+      { tag:"起點", title:"採購海外原料＋取得供應商文件", sub:"要求供應商提供 COA、MSDS、產地證明等" },
+      { tag:"起點", title:"在台工廠加工／分裝", sub:(isSupp?"需符合食品良好衛生規範/HACCP":"需符合化妝品優良製造準則(GMP/ISO 22716)") }
+    ],
+    import_finished: [
+      { tag:"起點", title:"蒐集海外供應商產品資料", sub:"全成分、製程說明、"+(isSupp?"檢驗報告":"GMP/ISO 22716 證明") },
+      { tag:"起點", title:"報關進口＋邊境查驗", sub:(isSupp?"輸入食品查驗（邊境抽驗）":"化粧品進口通關，PIF 責任由進口商負擔") },
+      { tag:"起點", title:"製作中文標籤並黏貼", sub:"中文標示需與登錄資料完全一致" }
+    ],
+    own_factory: [
+      { tag:"起點", title:"整理自有工廠品管與檢驗資料", sub:"製程紀錄、品管報告、原廠檢驗數據" },
+      { tag:"起點", title:"報關進口＋邊境查驗", sub:(isSupp?"輸入食品查驗（邊境抽驗）":"化粧品進口通關，PIF 由品牌方負責建置") }
+    ]
+  };
+  return table[origin] || [];
+}
+
+function scalpBaseSteps(claimOk){
+  if(!claimOk){
+    return [{type:"warning", tag:"高風險", title:"訴求涉及醫療效能，不建議走化妝品路徑", sub:"「生髮／治療落髮」等字眼會被歸類為藥品或需專案審查，時間與成本大增。建議調整為清潔／控油／舒緩／保濕。"}];
+  }
+  return [
+    {type:"process", tag:"檢驗", title:"送檢驗", sub:"微生物、重金屬、安定性試驗"},
+    {type:"process", tag:"登錄", title:"化妝品產品登錄", sub:"效期 3 年，到期前 3 個月展延"},
+    {type:"process", tag:"PIF", title:"建立 PIF 產品資訊檔案", sub:"16 項核心資料＋SA 簽署，未建置最高罰 100 萬元"},
+    {type:"process", tag:"標示", title:"包裝標示合規", sub:"中文全成分標示，不得出現醫療效能字眼"},
+    {type:"process", tag:"上架", title:"上架蝦皮", sub:"上傳化妝品登錄字號供審核"},
+    {type:"end", tag:"完成", title:"開始銷售", sub:"直播訴求鎖定：清潔／控油／舒緩"}
+  ];
+}
+
+function suppBaseSteps(claimYes, track){
+  const steps = [{type:"process", tag:"登錄", title:"食品業者登錄", sub:"向所在地衛生局辦理食品業者登錄（FRA）"}];
+  if(!claimYes){
+    steps.push({type:"process", tag:"生產", title:"生產合規", sub:"符合食品良好衛生規範，達規模需符合 HACCP"});
+    steps.push({type:"process", tag:"檢驗", title:"檢驗", sub:"重金屬、微生物、營養標示核對"});
+    steps.push({type:"process", tag:"標示", title:"包裝標示合規", sub:"不得出現任何保健功效字眼"});
+    steps.push({type:"process", tag:"上架", title:"上架蝦皮", sub:"上傳食品業登錄字號"});
+    steps.push({type:"end", tag:"完成", title:"開始銷售", sub:"直播訴求：成分故事／生活風格"});
+  } else {
+    steps.push({type:"decision", tag:"軌別判斷", title:"成分是否符合公告規格標準？", sub:"目前僅公告魚油、紅麴兩項"});
+    if(track === "spec"){
+      steps.push({type:"process", tag:"第二軌", title:"規格標準審查", sub:"免功效試驗，速度較快"});
+    } else {
+      steps.push({type:"process", tag:"第一軌", title:"個案審查", sub:"安全性＋功效性＋安定性試驗，常需 1-3 年"});
+    }
+    steps.push({type:"process", tag:"許可", title:"取得健康食品許可證＋小綠人標章", sub:"效期 5 年，到期前 3 個月展延"});
+    steps.push({type:"process", tag:"標示", title:"包裝標示健康食品字號", sub:"衛部健食字 / 衛部健食規字"});
+    steps.push({type:"process", tag:"上架", title:"上架蝦皮", sub:"上傳健康食品許可字號"});
+    steps.push({type:"end", tag:"完成", title:"開始銷售", sub:"直播訴求需在核准保健功效範圍內"});
+  }
+  return steps;
+}
+
+function estimate(product, origin, claim, track){
+  let timeMin,timeMax,costMin,costMax,timeUnit="個月";
+  if(product === "scalp"){
+    if(claim === "medical") return { time:"另評估", cost:"大幅增加", risk:"high" };
+    const base = { domestic:[2,4,15,45], import_process:[3,5,20,55], import_finished:[1.5,3,10,30], own_factory:[2,4,20,50] }[origin];
+    [timeMin,timeMax,costMin,costMax]=base;
+    return { time:`${timeMin}-${timeMax}個月`, cost:`NT$${costMin}-${costMax}萬`, risk: origin==="import_finished" ? "low" : (origin==="import_process"?"mid":"low") };
+  } else {
+    if(claim === "yes"){
+      const base = { domestic:[1,2,10,30], import_process:[2,3,15,35], import_finished:[1,2,8,25], own_factory:[1.5,3,15,35] }[origin];
+      let [tMin,tMax,cMin,cMax]=base;
+      if(track==="spec"){ tMin+=2; tMax+=4; cMin+=30; cMax+=60; }
+      else { timeUnit="年"; tMin=1; tMax=3; cMin+=80; cMax+=300; }
+      return { time:`${tMin}-${tMax}${timeUnit}`, cost:`NT$${cMin}-${cMax}萬`, risk: track==="spec" ? "mid" : "high" };
+    } else {
+      const base = { domestic:[1,2,10,30], import_process:[2,3,15,35], import_finished:[1,2,8,25], own_factory:[1.5,3,15,35] }[origin];
+      [timeMin,timeMax,costMin,costMax]=base;
+      return { time:`${timeMin}-${timeMax}個月`, cost:`NT$${costMin}-${costMax}萬`, risk:"low" };
+    }
+  }
+}
+
+function iconFor(type){
+  if(type==="origin") return "◆";
+  if(type==="decision") return "?";
+  if(type==="warning") return "!";
+  if(type==="end") return "✓";
+  return "";
+}
+
+function badgeClass(risk){
+  if(risk==="high") return "badge-high";
+  if(risk==="mid") return "badge-mid";
+  return "badge-low";
+}
+function badgeLabel(risk){
+  if(risk==="high") return "時間/成本較高";
+  if(risk==="mid") return "中等";
+  return "相對精簡";
+}
+
+function renderClaimRow(){
+  const row = document.getElementById('claim-row');
+  const title = document.getElementById('claim-title');
+  const trackRow = document.getElementById('track-row');
+  if(state.product === "scalp"){
+    title.textContent = "選擇訴求強度";
+    row.innerHTML = `
+      <div class="toggle-btn" data-claim="cosmetic"><span class="t">溫和清潔訴求</span><span class="s">控油／舒緩／保濕／清潔 → 化妝品路徑</span></div>
+      <div class="toggle-btn warn" data-claim="medical"><span class="t">醫療級生髮訴求</span><span class="s">生髮／治療落髮 → 不建議，需另評估藥品規範</span></div>`;
+    trackRow.style.display = "none";
+    if(!state.claim || !["cosmetic","medical"].includes(state.claim)) state.claim = "cosmetic";
+  } else {
+    title.textContent = "是否宣稱保健功效？";
+    row.innerHTML = `
+      <div class="toggle-btn" data-claim="no"><span class="t">不宣稱功效</span><span class="s">一般食品路徑，流程快、成本低</span></div>
+      <div class="toggle-btn" data-claim="yes"><span class="t">宣稱保健功效</span><span class="s">調節血脂／護肝等 → 健康食品雙軌審查</span></div>`;
+    if(!state.claim || !["no","yes"].includes(state.claim)) state.claim = "no";
+    if(state.claim === "yes"){
+      trackRow.style.display = "flex";
+      trackRow.innerHTML = `
+        <div class="mini-btn" data-track="spec">第二軌：規格標準審查（魚油/紅麴）</div>
+        <div class="mini-btn" data-track="case">第一軌：個案審查（1-3年）</div>`;
+    } else {
+      trackRow.style.display = "none";
+    }
+  }
+  row.querySelectorAll('.toggle-btn').forEach(b=>{
+    b.classList.toggle('active', b.dataset.claim === state.claim);
+    b.onclick = () => { state.claim = b.dataset.claim; state.selectedOrigin=null; renderAll(); };
+  });
+  trackRow.querySelectorAll('.mini-btn').forEach(b=>{
+    b.classList.toggle('active', b.dataset.track === state.track);
+    b.onclick = () => { state.track = b.dataset.track; state.selectedOrigin=null; renderAll(); };
+  });
+}
+
+function renderGrid(){
+  const grid = document.getElementById('origin-grid');
+  grid.innerHTML = origins.map(o=>{
+    const est = estimate(state.product, o, state.claim, state.track);
+    const isWarn = est.risk === "high" && state.claim === "medical";
+    return `
+    <div class="origin-card ${state.selectedOrigin===o?'selected':''}" data-origin="${o}">
+      <div class="oc-title">${originLabel[o]}</div>
+      <span class="oc-badge ${badgeClass(est.risk)}">${badgeLabel(est.risk)}</span>
+      <div class="oc-metric">時程　<b>${est.time}</b></div>
+      <div class="oc-metric">費用　<b>${est.cost}</b></div>
+      <button class="oc-btn" data-origin-btn="${o}">查看完整路徑</button>
+    </div>`;
+  }).join('');
+
+  grid.querySelectorAll('[data-origin-btn]').forEach(b=>{
+    b.onclick = () => { state.selectedOrigin = b.dataset.originBtn; renderAll(); document.getElementById('detail-panel').scrollIntoView({behavior:'smooth', block:'nearest'}); };
+  });
+}
+
+function renderDetail(){
+  const panel = document.getElementById('detail-panel');
+  if(!state.selectedOrigin){ panel.style.display = "none"; return; }
+  panel.style.display = "block";
+
+  let steps = originSteps(state.selectedOrigin, state.product).map(s=>({type:"origin", ...s}));
+  if(state.product === "scalp"){
+    steps = steps.concat(scalpBaseSteps(state.claim === "cosmetic"));
+  } else {
+    steps = steps.concat(suppBaseSteps(state.claim === "yes", state.track));
+  }
+
+  document.getElementById('roadmap-title').textContent =
+    `${state.product==="scalp"?"頭皮護理":"口服保健食品"} × ${originLabel[state.selectedOrigin]}`;
+  document.getElementById('roadmap-sub').textContent = `共 ${steps.length} 個節點`;
+
+  document.getElementById('roadmap').innerHTML = steps.map((s,i)=>`
+    <div class="step ${s.type}">
+      <div class="num-col"><div class="dot">${iconFor(s.type) || (i+1)}</div><div class="line"></div></div>
+      <div class="step-card">
+        <span class="st-tag">${s.tag}</span>
+        <div class="st-title">${s.title}</div>
+        <div class="st-sub">${s.sub}</div>
+      </div>
+    </div>`).join('');
+}
+
+function renderTrace(){
+  const panel = document.getElementById('trace-panel');
+  if(state.product === "scalp"){
+    panel.innerHTML = `
+      <h3><span class="ic">i</span>化妝品不適用「非追不可」</h3>
+      <div class="cosmetic-note">
+        「非追不可」是食品追溯追蹤系統，法源為《食品安全衛生管理法》，<b>目前只適用於食品業者</b>，化妝品不在這套系統的申報範圍內。<br><br>
+        化妝品的對應機制是前面提過的 <b>化妝品產品登錄 + PIF（產品資訊檔案）</b>——概念類似（都要求留存原料來源、製程、供應商資料），但 PIF 是「非公開檔案，稽查時才需提供」，不是每月上網申報的公開系統。<br><br>
+        如果你同時也做口服保健食品，切換到上方「口服保健食品」分頁，可以看到非追不可的完整說明與自我檢查。
+      </div>`;
+  } else {
+    const importRisk = ["import_process","import_finished","own_factory"].includes(state.selectedOrigin);
+    panel.innerHTML = `
+      <h3><span class="ic">!</span>非追不可｜食品追溯追蹤系統自我檢查</h3>
+      <p>「非追不可」是衛福部食藥署建置的電子申報平台，符合公告類別與規模的食品業者，須將原料來源、產品流向等資料，於每月 10 日前完成前一個月的線上申報。未依規定建立或申報不實，可處新台幣 3 萬至 300 萬元罰鍰。</p>
+      <div class="check-list" id="trace-checks">
+        <label class="check-item"><input type="checkbox" data-check="import" ${importRisk?'checked':''}><span>原料或成品屬於<b>進口</b>（目前選擇的貨源：${state.selectedOrigin ? originLabel[state.selectedOrigin] : '尚未選擇貨源'}）</span></label>
+        <label class="check-item"><input type="checkbox" data-check="additive"><span>使用<b>食品添加物</b>或大宗／機能性原料（如濃縮萃取物、特定菌株、油脂原料等）</span></label>
+        <label class="check-item"><input type="checkbox" data-check="healthfood" ${state.claim==='yes'?'checked':''}><span>走<b>健康食品字號</b>路徑（已申請或準備申請衛部健食字／健食規字）</span></label>
+      </div>
+      <div class="trace-result" id="trace-result"></div>
+      <div class="trace-facts">
+        <div class="fact">📋 <span><b>要記錄什麼：</b>原料供應商資訊（名稱、登錄字號、地址）、批號等標記識別、產品流向（買受廠商/物流業者）、進口者需留存國外出口廠商資訊。</span></div>
+        <div class="fact">📅 <span><b>申報頻率：</b>每月 10 日前，透過「非追不可」平台申報前一個月資料。</span></div>
+        <div class="fact">🗂 <span><b>保存年限：</b>相關憑證與紀錄至少保存 5 年。</span></div>
+        <div class="fact">⚖️ <span><b>罰則：</b>未建立或申報不實，處新台幣 3 萬至 300 萬元罰鍰；情節重大可命停業或廢止食品業者登錄。</span></div>
+      </div>`;
+    panel.querySelectorAll('[data-check]').forEach(cb=>{
+      cb.onchange = updateTraceResult;
+    });
+    updateTraceResult();
+  }
+}
+
+function updateTraceResult(){
+  const boxes = document.querySelectorAll('#trace-checks input[type=checkbox]');
+  const anyChecked = Array.from(boxes).some(b=>b.checked);
+  const resultEl = document.getElementById('trace-result');
+  if(!resultEl) return;
+  if(anyChecked){
+    resultEl.className = "trace-result high";
+    resultEl.textContent = "⚠ 你勾選的條件，較高機率落在「非追不可」公告類別範圍內。建議及早建立內部追溯追蹤紀錄，並向所在地衛生局或食品法規顧問確認你的產品規模是否在公告名單中。";
+  } else {
+    resultEl.className = "trace-result low";
+    resultEl.textContent = "目前勾選的條件相對單純，落入強制申報範圍的機率較低。但公告範圍會持續擴大，仍建議在辦理食品業者登錄時，順便詢問窗口你的類別是否已被納入。";
+  }
+}
+
+function renderRisk(){
+  const panel = document.getElementById('risk-panel');
+  const importSelected = state.selectedOrigin && ["import_process","import_finished","own_factory"].includes(state.selectedOrigin);
+
+  let cards = [];
+  if(state.product === "scalp"){
+    cards = [
+      { level:"legal", levelLabel:"法規罰則", title:"未建立 PIF／未完成登錄", sub:"依化粧品衛生安全管理法，未依規定建立 PIF 最高可處新台幣 100 萬元罰鍰，並得按次處罰；未完成產品登錄則等同無法合法上市。" },
+      { level:"platform", levelLabel:"平台風險", title:"蝦皮等通路無法上架或被下架", sub:"美妝保養類目通常要求上傳化妝品登錄字號，缺件會直接卡審核；已上架商品被檢舉查無登錄資料，也可能被強制下架、扣款或影響帳號評級。" },
+      { level:"legal", levelLabel:"法規罰則", title:"訴求誇大涉及醫療效能", sub:"若宣稱「生髮」「治療落髮」等醫療字眼卻未走藥品審查，可能被認定為未經核准擅自宣稱療效，另涉違反藥事法規範，罰則比化粧品法規更重。" },
+      { level:"brand", levelLabel:"商譽/求償", title:"消費者不良反應求償", sub:"沒有 PIF 等安全性佐證資料，一旦發生皮膚過敏或不良反應客訴，缺乏檢驗紀錄可佐證產品安全性，民事求償與商譽損失風險大增。" }
+    ];
+  } else if(state.claim === "yes"){
+    cards = [
+      { level:"legal", levelLabel:"法規罰則", title:"未取得許可卻宣稱健康食品保健功效", sub:"依健康食品管理法，食品未經查驗登記取得許可證，卻宣稱為健康食品或具保健功效，將移送法辦，可處有期徒刑、拘役或併科罰金，情節重大並得廢止營業或工廠登記。" },
+      { level:"money", levelLabel:"罰鍰", title:"廣告/ 直播誇大宣稱", sub:"違規廣告依情節可處新台幣 4 萬至 400 萬元不等罰鍰，並得按次處罰至廣告停止刊播為止，一年內再犯者可加重並廢止營業或工廠登記證照。" },
+      { level:"platform", levelLabel:"平台風險", title:"上架審核與下架", sub:"蝦皮保健食品類目通常要求上傳食品業登錄字號或健康食品許可字號，沒有文件難以上架；已上架商品被檢舉宣稱不實，常見結果是強制下架＋帳號警示。" },
+      { level:"brand", levelLabel:"商譽/求償", title:"食安事件擴大", sub:"若同時未落實非追不可追溯紀錄，一旦原料出問題，難以快速鎖定受影響批號，回收範圍被迫擴大，商譽與消費者信任損失最嚴重。" }
+    ];
+  } else {
+    cards = [
+      { level:"legal", levelLabel:"法規罰則", title:"未辦理食品業者登錄（FRA）", sub:"依食品安全衛生管理法，屬應辦理登錄之食品業者未登錄即營業，可處新台幣 3 萬至 300 萬元罰鍰，情節重大者得命歇業、停業或廢止登錄。" },
+      { level:"legal", levelLabel:"法規罰則", title:"包裝／廣告誤植保健功效字眼", sub:"一般食品標示或宣傳若出現「調節血脂」「增強免疫力」等保健功效字眼，等同未經許可宣稱健康食品功效，將依健康食品管理法移送法辦。" },
+      { level:"platform", levelLabel:"平台風險", title:"上架資料不全被下架", sub:"沒有食品業者登錄字號或標示不符規定，容易在蝦皮審核階段就卡關，或上架後被檢舉查核不合格而下架。" },
+      { level:"brand", levelLabel:"商譽/求償", title:"食安事件難以追溯", sub:"若屬非追不可公告類別卻未建立追溯追蹤紀錄，一旦出現食安疑慮，無法快速釐清原料來源與流向，將擴大商譽與求償風險。" }
+    ];
+  }
+
+  panel.innerHTML = `
+    <h3><span class="ic">!</span>如果不做合規登記／認證，會有什麼風險？</h3>
+    <p class="risk-sub">以下風險依你目前選擇的「${state.product==="scalp"?"頭皮護理":"口服保健食品"}${state.product==="supplement" ? (state.claim==="yes"?"（宣稱功效）":"（一般食品）") : ""}」情境列出，供你評估合規投入的必要性，不是要嚇阻，而是讓成本效益比較更完整。</p>
+    <div class="risk-grid">
+      ${cards.map(c=>`
+        <div class="risk-card">
+          <span class="rc-level ${c.level}">${c.levelLabel}</span>
+          <div class="rc-title">${c.title}</div>
+          <div class="rc-sub">${c.sub}</div>
+        </div>`).join('')}
+    </div>
+    ${importSelected ? `<div class="rc-sub" style="margin-top:14px;">📦 你目前選擇的是進口類貨源（${originLabel[state.selectedOrigin]}），額外提醒：海關對化妝品／食品進口有邊境查驗機制，證明文件不齊全時，貨品可能直接在通關階段被扣留或要求退運銷毀，等於連上架的機會都沒有。</div>` : ''}
+  `;
+}
+
+function renderAll(){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.product===state.product));
+  renderClaimRow();
+  renderGrid();
+  renderDetail();
+  renderTrace();
+  renderRisk();
+}
+
+document.querySelectorAll('.tab').forEach(t=>{
+  t.onclick = () => { state.product = t.dataset.product; state.claim=null; state.selectedOrigin=null; state.track="spec"; renderAll(); };
+});
+
+renderAll();
+</script>
+</body>
+</html>
